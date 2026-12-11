@@ -1,1 +1,158 @@
-telegram 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Landing Page Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen">
+
+  <!-- BUILDER VIEW -->
+  <div id="builder-view" class="max-w-md mx-auto p-4 space-y-5">
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-4 rounded-2xl shadow-lg">
+      <h1 class="text-xl font-bold">Telegram Landing Page Builder</h1>
+      <p class="text-xs text-indigo-100 mt-1">Select theme, add Meta Pixel & generate tracked link.</p>
+    </div>
+
+    <!-- Theme Selector -->
+    <div>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">1. Pick a Design Theme</label>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="selectTheme('emerald')" id="btn-emerald" class="theme-btn border-2 border-emerald-500 bg-emerald-950/60 p-3 rounded-xl text-center text-xs font-semibold">Emerald Night</button>
+        <button onclick="selectTheme('royal')" id="btn-royal" class="theme-btn border border-slate-700 bg-slate-900 p-3 rounded-xl text-center text-xs font-semibold">Royal Violet</button>
+        <button onclick="selectTheme('clean')" id="btn-clean" class="theme-btn border border-slate-700 bg-slate-900 p-3 rounded-xl text-center text-xs font-semibold">Study Desk</button>
+      </div>
+    </div>
+
+    <!-- Form Fields -->
+    <div class="space-y-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Channel / Brand Name</label>
+        <input id="inp-title" type="text" placeholder="e.g. DUO VIP OFFICIAL" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Badge Text</label>
+        <input id="inp-badge" type="text" placeholder="e.g. #1 TRADING CHANNEL" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Description / Bio</label>
+        <textarea id="inp-desc" rows="2" placeholder="Join our free daily sessions." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Telegram Channel Link *</label>
+        <input id="inp-tg" type="url" placeholder="https://t.me/+YourInviteLink" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Meta Pixel ID *</label>
+        <input id="inp-pixel" type="text" placeholder="e.g. 123456789012345" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+    </div>
+
+    <button onclick="generateLink()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition py-3 rounded-xl font-bold text-sm shadow-lg">
+      Generate Tracked Landing Page Link
+    </button>
+
+    <div id="output-box" class="hidden bg-slate-900 border border-emerald-500/50 p-4 rounded-2xl space-y-3">
+      <p class="text-xs text-emerald-400 font-semibold">Your Meta Pixel Landing Page is Ready!</p>
+      <input id="generated-url" type="text" readonly class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300" />
+      <div class="flex gap-2">
+        <button onclick="copyLink()" class="flex-1 bg-emerald-600 py-2 rounded-lg text-xs font-bold">Copy Ad Link</button>
+        <a id="preview-link" href="#" target="_blank" class="flex-1 bg-slate-800 py-2 rounded-lg text-xs font-bold text-center">Preview Page</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- LANDING PAGE VIEW -->
+  <div id="landing-view" class="min-h-screen flex items-center justify-center p-4 hidden">
+    <div id="landing-card" class="w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border transition-all">
+      <div class="inline-block px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase mb-4" id="lp-badge">VERIFIED CHANNEL</div>
+      <h1 id="lp-title" class="text-2xl font-extrabold mb-2">Channel Name</h1>
+      <p id="lp-desc" class="text-sm opacity-80 mb-6 leading-relaxed">Join our official community.</p>
+      <button id="lp-cta" onclick="handleJoinClick()" class="w-full py-4 rounded-2xl font-bold text-base shadow-xl active:scale-95 transition flex items-center justify-center gap-2">
+        <span>Join Now →</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let selectedTheme = 'emerald';
+    let targetTgUrl = '';
+
+    function selectTheme(theme) {
+      selectedTheme = theme;
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-emerald-500', 'bg-emerald-950/60');
+        btn.classList.add('border', 'border-slate-700', 'bg-slate-900');
+      });
+      const active = document.getElementById('btn-' + theme);
+      active.classList.remove('border', 'border-slate-700', 'bg-slate-900');
+      active.classList.add('border-2', 'border-emerald-500', 'bg-emerald-950/60');
+    }
+
+    function generateLink() {
+      const title = document.getElementById('inp-title').value.trim() || 'VIP OFFICIAL';
+      const badge = document.getElementById('inp-badge').value.trim() || 'VERIFIED CHANNEL';
+      const desc = document.getElementById('inp-desc').value.trim() || 'Join us.';
+      const tg = document.getElementById('inp-tg').value.trim();
+      const pixel = document.getElementById('inp-pixel').value.trim();
+
+      if (!tg) {
+        alert('Please enter your Telegram Channel Link.');
+        return;
+      }
+
+      const params = new URLSearchParams({ t: selectedTheme, title, badge, desc, tg, px: pixel });
+      const baseUrl = window.location.origin + window.location.pathname;
+      const finalUrl = `${baseUrl}?${params.toString()}`;
+
+      document.getElementById('generated-url').value = finalUrl;
+      document.getElementById('preview-link').href = finalUrl;
+      document.getElementById('output-box').classList.remove('hidden');
+    }
+
+    function copyLink() {
+      navigator.clipboard.writeText(document.getElementById('generated-url').value);
+      alert('Ad Link Copied!');
+    }
+
+    function initMetaPixel(pixelId) {
+      if (!pixelId) return;
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', pixelId);
+      fbq('track', 'PageView');
+    }
+
+    function handleJoinClick() {
+      if (window.fbq) fbq('track', 'Subscribe');
+      setTimeout(() => { window.location.href = targetTgUrl; }, 300);
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('tg')) {
+      document.getElementById('builder-view').style.display = 'none';
+      document.getElementById('landing-view').classList.remove('hidden');
+      
+      const theme = urlParams.get('t') || 'emerald';
+      document.getElementById('lp-title').innerText = urlParams.get('title') || 'Official Channel';
+      document.getElementById('lp-badge').innerText = urlParams.get('badge') || 'VERIFIED CHANNEL';
+      document.getElementById('lp-desc').innerText = urlParams.get('desc') || '';
+      targetTgUrl = urlParams.get('tg');
+
+      initMetaPixel(urlParams.get('px'));
+    }
+  </script>
+</body>
+</html>
+
+
